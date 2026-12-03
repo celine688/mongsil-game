@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>몽실이 잡기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+  /* 색은 여기 있는 것만 사용 */
+  :root {
+    --wine: #6b2545;      /* 글자, 주요 버튼 */
+    --mauve: #8a5f73;     /* 보조 글자 */
+    --rose: #d76f90;      /* 담요, 게이지 */
+    --petal: #f0c9d4;     /* 구멍, 선 */
+    --blush: #fbeef1;     /* 배경 */
+    --snow: #fffdfd;      /* 카드 */
+    --lavender: #cfd5ec;  /* 추위 */
+    --peach: #ffe0d4;     /* 따뜻함 */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 10px 16px;
+    background: var(--blush); color: var(--wine);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  button, a { font: inherit; touch-action: manipulation; }
+  h1, h2, .info b, .mood p, #message, .main, #coupon b { font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-weight: 400; }
+  .top { display: flex; align-items: center; justify-content: space-between; width: min(100%, 400px); }
+  h1 { font-size: 25px; line-height: 1.15; }
+  .top p { font-size: 13px; color: var(--mauve); }
+  #sound { min-height: 44px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--mauve); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+  /* 학생: data-stage 0(꽁꽁) ~ 3(행복) */
+  .panel { width: min(100%, 400px); border-radius: 22px; overflow: hidden; background: var(--snow); }
+  .scene { display: flex; align-items: flex-end; gap: 12px; padding: 6px 18px 0 10px; transition: background-color .5s; }
+  [data-stage="0"] { --skin: #e3e2f3; background-color: var(--lavender); }
+  [data-stage="1"] { --skin: #f1e3ea; background-color: #e2e1f0; }
+  [data-stage="2"] { --skin: #ffe6dc; background-color: #f9dfe4; }
+  [data-stage="3"] { --skin: #ffe3d6; background-color: var(--peach); }
+  /* 추울 때만 내리는 눈 */
+  [data-stage="0"], [data-stage="1"] {
+    background-image: radial-gradient(circle at 18% 22%, #ffffffc0 2.5px, transparent 3px), radial-gradient(circle at 72% 12%, #ffffff90 2px, transparent 2.5px), radial-gradient(circle at 46% 58%, #ffffff80 1.5px, transparent 2px), radial-gradient(circle at 88% 74%, #ffffffb0 2.5px, transparent 3px), radial-gradient(circle at 8% 84%, #ffffff90 2px, transparent 2.5px);
+    background-size: 170px 120px; animation: snow 8s linear infinite;
+  }
+  @keyframes snow { to { background-position: 0 120px; } }
+  .student { display: block; width: 136px; height: 108px; flex: none; }
+  .student .skin { fill: var(--skin); transition: fill .4s; }
+  .student .face, .student .cold, .student .love { display: none; }
+  [data-stage="0"] .f0, [data-stage="1"] .f1, [data-stage="2"] .f2, [data-stage="3"] .f3,
+  [data-stage="0"] .cold, [data-stage="3"] .love { display: inline; }
+  .student .blanket { transition: transform .45s, opacity .45s; }
+  [data-stage="0"] .half, [data-stage="0"] .cape, [data-stage="1"] .cape,
+  [data-stage="0"] .hood, [data-stage="1"] .hood, [data-stage="2"] .hood { opacity: 0; transform: translate(60px, -45px) rotate(15deg); }
+  [data-stage="0"] .person { animation: shiver .12s linear infinite; }
+  [data-stage="1"] .person { animation: shiver .28s linear infinite; }
+  [data-stage="3"] .person { animation: sway 1s ease-in-out infinite; }
+  @keyframes shiver { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+  @keyframes sway { 50% { transform: translateY(-3px); } }
+  .mood { flex: 1; align-self: center; font-size: 13px; }
+  .mood p { font-size: 18px; line-height: 1.25; margin-bottom: 8px; word-break: keep-all; }
+  .bar { height: 10px; margin-top: 5px; border-radius: 5px; background: var(--snow); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; background: var(--rose); transition: width .25s; }
+  .info { display: flex; padding: 8px 0; }
+  .info div { flex: 1; text-align: center; font-size: 12px; color: var(--mauve); }
+  .info div + div { border-left: 1px solid var(--petal); }
+  .info b { display: block; font-size: 25px; line-height: 1.1; color: var(--wine); font-variant-numeric: tabular-nums; }
+
+  .play { position: relative; display: flex; justify-content: center; width: 100%; }
+  .board {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 8px; border-radius: 22px; background: var(--snow);
+    width: min(100%, 400px, max(230px, 100vh - 314px)); width: min(100%, 400px, max(230px, 100dvh - 314px));
+  }
+  .hole { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 22px; background: none; cursor: pointer; transition: background-color .15s; }
+  .hole::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 7%; height: 27%; border-radius: 50%; background: var(--petal); box-shadow: inset 0 5px 0 #e0aebd; }
+  /* 캐릭터 아래쪽을 구멍 모양대로 둥글게 가림 */
+  .clip { position: absolute; left: 8%; right: 8%; top: 0; bottom: 7%; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 14.5% 14.5%; pointer-events: none; }
+  .character { position: absolute; left: 6%; bottom: 0; width: 88%; height: 84%; transform: translateY(105%); transition: transform .1s ease-out; }
+  .up .character { transform: translateY(0); }
+  .hole .character { visibility: hidden; }
+  .hole[data-kind="cloud"] .cloud, .hole[data-kind="ice"] .ice, .hole[data-kind="pack"] .pack, .hole[data-kind="gold"] .gold { visibility: visible; }
+  .hole[data-pop]::after { content: attr(data-pop); position: absolute; top: 2px; right: 10px; font: 26px "Jua", sans-serif; color: var(--wine); }
+  .hit { background: var(--peach); animation: shake .25s; }
+  .frozen { background: #eeeff8; }
+  .board.quake { animation: shake .35s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  .board { transition: background-color .3s; }
+  .fever .board, .fever .scene { background-color: var(--peach); }
+  .fever .bar i { background: #ee8f8f; }
+  .gust .board { background-color: #eeeff8; }
+  .gust .scene { background-color: var(--lavender); box-shadow: inset 0 0 0 3px #aab3da; }
+  .gust .scene[data-stage] { animation: snow .8s linear infinite; background-image: radial-gradient(circle at 20% 25%, #fff 3px, transparent 3.5px), radial-gradient(circle at 70% 60%, #fff 2.5px, transparent 3px); background-size: 90px 60px; }
+  /* 찬바람: 화면을 반투명하게 가림. 터치는 그대로 통과 */
+  #frost {
+    position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s;
+    background: radial-gradient(ellipse at center, rgba(238, 240, 250, .42) 30%, rgba(207, 213, 236, .88) 100%);
+  }
+  #frost::before, #frost::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -100%; width: 300%;
+    background: radial-gradient(ellipse 26% 5% at 20% 22%, #ffffffd0, transparent), radial-gradient(ellipse 22% 6% at 62% 48%, #ffffffd0, transparent), radial-gradient(ellipse 28% 5% at 36% 74%, #ffffffd0, transparent), radial-gradient(ellipse 20% 4% at 84% 88%, #ffffffc0, transparent);
+  }
+  #frost::after { transform: scaleY(-1); }
+  .gust #frost::before { animation: wind 1.6s linear infinite; }
+  .gust #frost::after { animation: wind 2.5s linear infinite; }
+  @keyframes wind { from { translate: -33% 0; } to { translate: 33% 0; } }
+  @media (prefers-reduced-motion: reduce) { #frost::before, #frost::after { animation: none !important; } }
+  #message { min-height: 24px; text-align: center; font-size: 17px; }
+  .main { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 34px; border: 0; border-radius: 26px; background: var(--wine); color: var(--snow); font-size: 19px; text-decoration: none; cursor: pointer; }
+  .main.sub { background: none; color: var(--wine); box-shadow: inset 0 0 0 1.5px var(--petal); }
+  #guide .card { padding-top: 14px; }
+  #guide h2 { font-size: 25px; }
+  #start { width: calc(100% - 44px); }
+  #guideList { padding: 0; list-style: none; text-align: left; }
+  #guideList li { display: flex; align-items: center; gap: 14px; padding: 7px 0; font-size: 13px; line-height: 1.4; color: var(--mauve); word-break: keep-all; }
+  #guideList li + li { border-top: 1px solid var(--blush); }
+  #guideList svg { position: static; flex: none; width: 52px; height: 52px; transform: none; }
+  #guideList b { display: block; font: 17px "Jua", sans-serif; color: var(--wine); }
+  #count { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(251, 238, 241, .7); font: 120px "Jua", sans-serif; }
+  #count[hidden] { display: none; }
+  #banner { position: absolute; z-index: 1; top: -26px; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 26px; background: var(--wine); color: var(--snow); font: 21px "Jua", sans-serif; white-space: nowrap; pointer-events: none; }
+
+  .overlay { position: fixed; inset: 0; z-index: 2; display: flex; padding: 16px; overflow: auto; background: rgba(107, 37, 69, .45); }
+  .overlay[hidden] { display: none; }
+  .card { margin: auto; width: min(100%, 340px); padding-bottom: 20px; border-radius: 26px; overflow: hidden; background: var(--snow); text-align: center; }
+  .card > :not(#ending) { margin: 10px 22px 0; }
+  #again { width: calc(100% - 44px); }
+  #ending { display: flex; justify-content: center; padding-top: 14px; }
+  #ending .student { width: 170px; height: 135px; }
+  .card h2 { font-size: 40px; line-height: 1; }
+  #endingText { font-size: 15px; word-break: keep-all; }
+  #record { font-size: 13px; color: var(--mauve); }
+  /* 양옆이 파인 쿠폰 모양 */
+  #coupon {
+    padding: 16px 24px; line-height: 1.5; word-break: keep-all; font-size: 13px; color: var(--mauve);
+    background: radial-gradient(circle at 0 50%, transparent 9px, var(--blush) 9.5px) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% 50%, transparent 9px, var(--blush) 9.5px) right / 51% 100% no-repeat;
+    border-radius: 14px;
+  }
+  #coupon b { display: block; font-size: 21px; color: var(--wine); }
+  @media (prefers-reduced-motion: reduce) { .person, .hit, .board.quake, [data-stage] { animation: none !important; } }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>몽실이 잡기</h1>
+      <p>몽실이를 잡아 온기를 지켜주세요</p>
+    </div>
+    <button id="sound"></button>
+  </div>
+  <div class="panel">
+  <div class="scene" id="scene" data-stage="0">
+    <svg class="student" viewBox="0 4 140 111" aria-hidden="true">
+      <g class="person">
+        <path class="blanket hood" d="M26 112V56C26 22 44 4 70 4s44 18 44 52v56z" fill="#c45d7f"/>
+        <!-- 머리카락(뒤), 교복, 목 -->
+        <path d="M41 48a29 29 0 0 1 58 0v24q-29 10-58 0z" fill="#5a3443"/>
+        <path d="M32 120V98q2-18 24-20h28q22 2 24 20v22z" fill="#5d5b80"/>
+        <path d="M58 78h24l-12 18z" fill="#fff"/>
+        <path d="M67 84h6l3 14-6 6-6-6z" fill="#6b2545"/>
+        <rect class="skin" x="63" y="68" width="14" height="13" rx="5"/>
+        <!-- 얼굴, 앞머리 -->
+        <circle class="skin" cx="70" cy="50" r="25"/>
+        <path d="M44 48Q44 21 70 21t26 27Q88 42 84 32 70 42 54 36 52 44 44 48z" fill="#5a3443"/>
+        <g fill="none" stroke="#6b2545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <g class="face f0"><path d="M56 46l7 4-7 4M84 46l-7 4 7 4M60 64l4-3 4 3 4-3 4 3 4-3"/></g>
+          <g class="face f1"><path d="M55 46l7-3M85 46l-7-3M64 64q6-5 12 0"/><path d="M60 52v1M80 52v1" stroke-width="5"/></g>
+          <g class="face f2"><path d="M64 61q6 5 12 0"/><path d="M60 51v1M80 51v1" stroke-width="5"/></g>
+          <g class="face f3"><path d="M55 52q5-6 10 0M75 52q5-6 10 0"/><path d="M62 59h16q-2 10-8 10t-8-10z" fill="#b4506f"/></g>
+        </g>
+        <g class="face f2" fill="#f7c3cf"><circle cx="53" cy="59" r="4"/><circle cx="87" cy="59" r="4"/></g>
+        <g class="face f3" fill="#f2a3b3"><circle cx="53" cy="60" r="5"/><circle cx="87" cy="60" r="5"/></g>
+        <!-- 담요: 한쪽 어깨 -> 양쪽 어깨 -> 머리까지 -->
+        <path class="blanket half" d="M24 120V98q2-20 34-23l6 8q-12 12-14 37z" fill="#d76f90"/>
+        <g class="blanket cape">
+          <path d="M22 120V98q2-21 36-24l12 14 12-14q34 3 36 24v22z" fill="#d76f90"/>
+          <path d="M28 118V99q3-15 28-19l14 16 14-16q25 4 28 19v19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>
+          <circle cx="70" cy="96" r="4" fill="#fff"/>
+        </g>
+      </g>
+      <g class="cold" stroke="#8089b8" stroke-width="2.500" stroke-linecap="round" fill="none">
+        <path d="M18 40q-5 5 0 10t0 10M122 40q5 5 0 10t0 10"/>
+        <path d="M14 18v10M9 23h10M126 18v10M121 23h10"/>
+      </g>
+      <g class="love" fill="#d76f90">
+        <path d="M14 34c-8-7-9-13-4-14q3 0 4 3 1-3 4-3c5 1 4 7-4 14z"/>
+        <path d="M126 46c-8-7-9-13-4-14q3 0 4 3 1-3 4-3c5 1 4 7-4 14z"/>
+      </g>
+    </svg>
+    <div class="mood">
+      <p id="mood"></p>
+      온기 <span id="warmthText"></span>
+      <div class="bar"><i id="warmthBar"></i></div>
+    </div>
+  </div>
+  <div class="info">
+    <div>점수<b id="score">0</b></div>
+    <div>남은 시간<b id="time">30</b></div>
+    <div>최고 기록<b id="best">0</b></div>
+  </div>
+  </div>
+  <div class="play">
+    <div class="board" id="board"></div>
+    <p id="banner" hidden>앗! 창문이 열렸어요</p>
+  </div>
+  <p id="message">얼음은 피하고 몽실이만 콕!</p>
+
+  <div id="frost"></div>
+
+  <div id="guide" class="overlay">
+    <div class="card">
+      <h2>온기를 지켜주세요</h2>
+      <ul id="guideList"></ul>
+      <button id="start" class="main">시작하기</button>
+    </div>
+  </div>
+  <div id="count" aria-live="assertive" hidden></div>
+
+  <div id="result" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finalScore" hidden>
+    <div class="card">
+      <div id="ending"></div>
+      <p id="endingText"></p>
+      <h2 id="finalScore"></h2>
+      <p id="record"></p>
+      <div id="coupon"></div>
+      <button id="again" class="main">다시 하기</button>
+      <a id="home" class="main sub" target="_blank" rel="noopener">몽실채 구경하기</a>
+    </div>
+  </div>
+
+<script>
+// ===== 여기만 바꾸면 되는 설정 =====
+const GAME_SECONDS = 30;
+const HOMEPAGE = "https://celine688.github.io/hyejin/";
+// 10초마다 다음 줄로 넘어감 (1000 = 1초)
+// stay: 나와 있는 시간, every: 다음에 나올 때까지, extra: 하나 더 같이 나올 확률
+const LEVELS = [
+  { stay: 900, every: 1150, extra: 0 },
+  { stay: 800, every: 1050, extra: 0.6 },
+  { stay: 700, every: 900,  extra: 0.8 },
+];
+// 핫팩 피버: at초에 핫팩이 나오고, 잡으면 얼음 없이 모두 2점
+const FEVER = { at: 7, seconds: 5, stay: 800, every: 750 };
+// 황금 몽실이: 아주 잠깐 나오고 5점
+const GOLD = { chance: 0.2, stay: 650, points: 5 };
+// 찬바람: at초에 창문이 열려 0.3초마다 온기가 cold만큼 줄고, 연속 hits번 잡으면 닫힘
+const GUST = { at: 15, seconds: 5, cold: -1, hits: 3, bonus: 10 };
+const ICE_CHANCE = 0.18;  // 얼음이 나올 확률
+const ICE_PENALTY = 3;    // 얼음을 누르면 깎이는 점수
+const COMBO_AT = 3;        // 연속 몇 번째부터 2점인지
+// 학생의 온기 (0~100). 게임은 추운 상태에서 시작하고, 0이 되면 바로 끝남
+const WARMTH = { start: 24, hit: 6, missed: -1, empty: -3, ice: -10 };
+// 온기가 min 이상이면 그 단계
+const STAGES = [
+  { min: 0,  mood: "덜덜… 담요가 없어", ending: "온기를 잃었어요. 다시 지켜주세요." },
+  { min: 25, mood: "아직 조금 추워…",     ending: "온기가 조금 부족했어요." },
+  { min: 50, mood: "온기가 돌아왔어",   ending: "따뜻한 온기를 지켜냈어요!" },
+  { min: 75, mood: "포근해서 행복해!",      ending: "온기를 가득 지켜냈어요!" },
+];
+// 높은 점수부터 적기
+const COUPONS = [
+  { min: 40, name: "몽실 아로마 핫팩 1개 증정" },
+  { min: 30, name: "무료배송" },
+  { min: 20, name: "포근핏 담요쿠션 10% 할인" },
+];
+// ==================================
+
+// 구멍에서 나오는 캐릭터 그림
+const CHARACTER = `
+<svg class="character cloud" viewBox="0 0 100 100" aria-hidden="true">
+  <!-- 구름 몸: 테두리를 먼저 그리고 흰색으로 덮음 -->
+  <g fill="#fff" stroke="#c3c9e4" stroke-width="5">
+    <circle cx="50" cy="28" r="23"/><circle cx="27" cy="38" r="17"/><circle cx="74" cy="37" r="18"/>
+    <circle cx="18" cy="58" r="15"/><circle cx="82" cy="58" r="15"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="50" cy="28" r="23"/><circle cx="27" cy="38" r="17"/><circle cx="74" cy="37" r="18"/>
+    <circle cx="18" cy="58" r="15"/><circle cx="82" cy="58" r="15"/>
+    <rect x="18" y="36" width="64" height="44"/>
+  </g>
+  <!-- 얼굴 -->
+  <circle cx="38" cy="43" r="4.5" fill="#6b2545"/><circle cx="62" cy="43" r="4.5" fill="#6b2545"/>
+  <circle cx="39.5" cy="41.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="41.5" r="1.5" fill="#fff"/>
+  <ellipse cx="29" cy="52" rx="6" ry="4" fill="#f7c3cf"/><ellipse cx="71" cy="52" rx="6" ry="4" fill="#f7c3cf"/>
+  <path d="M44 50q6 7 12 0" fill="none" stroke="#6b2545" stroke-width="3" stroke-linecap="round"/>
+  <!-- 어깨에 두른 분홍 담요와 단추 -->
+  <path d="M4 100V66Q4 57 13 59Q30 68 50 70Q70 68 87 59Q96 57 96 66V100z" fill="#d76f90"/>
+  <path d="M9 66Q30 74 50 76Q70 74 91 66" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M50 70V100" stroke="#b4506f" stroke-width="2"/>
+  <circle cx="50" cy="85" r="4.5" fill="#fff"/>
+</svg>`;
+const ICE = `
+<svg class="character ice" viewBox="0 0 100 100" aria-hidden="true">
+  <!-- 각진 얼음: 윗면, 앞면, 옆면 -->
+  <path d="M14 34L36 14H84L70 34z" fill="#e6eaf7"/>
+  <path d="M70 34L84 14L92 24V100H70z" fill="#aab3da"/>
+  <path d="M14 34H70V100H8V42z" fill="#c5cceb"/>
+  <path d="M18 60V46l8-6M18 70v3" fill="none" stroke="#fffdfd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 46l5 9-6 8 5 10" fill="none" stroke="#e6eaf7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 심술 난 얼굴 -->
+  <g fill="none" stroke="#8a5f73" stroke-width="4" stroke-linecap="round">
+    <path d="M27 54l10 5M59 54l-10 5M36 76q7-7 14 0"/>
+    <path d="M33 64v1M53 64v1" stroke-width="6"/>
+  </g>
+</svg>`;
+
+// 몽실이 그림을 금색으로 바꿔서 사용
+const GOLDEN = CHARACTER.replace("character cloud", "character gold")
+  .replaceAll('fill="#fff"', 'fill="#ffe9ae"').replaceAll("#c3c9e4", "#e6b95c");
+const PACK = `
+<svg class="character pack" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M34 16q-6-6 0-12M50 16q-6-6 0-12M66 16q-6-6 0-12" fill="none" stroke="#f2a3b3" stroke-width="4" stroke-linecap="round"/>
+  <rect x="14" y="22" width="72" height="90" rx="12" fill="#f6b79f"/>
+  <rect x="20" y="28" width="60" height="84" rx="8" fill="none" stroke="#fffdfd" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M34 52q5-6 10 0M56 52q5-6 10 0M43 61q7 8 14 0" fill="none" stroke="#6b2545" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="31" cy="62" rx="5" ry="3.5" fill="#ee8f8f"/><ellipse cx="69" cy="62" rx="5" ry="3.5" fill="#ee8f8f"/>
+  <path d="M50 92c-13-9-13-18-6-18q4 0 6 4 2-4 6-4c7 0 7 9-6 18z" fill="#d76f90"/>
+</svg>`;
+
+const $ = id => document.getElementById(id);
+
+// 이 휴대폰에 저장 (저장이 막힌 브라우저에서도 게임은 되게 함)
+const store = {
+  get(key) { try { return localStorage.getItem("mongsil-" + key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem("mongsil-" + key, value); } catch {} },
+};
+
+// ----- 소리 -----
+let audio, soundOn = store.get("sound") !== "off";
+function showSound() { $("sound").textContent = soundOn ? "소리 끄기" : "소리 켜기"; }
+function beep(from, to, seconds, type) {
+  if (!soundOn || !audio) return;
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  gain.gain.setValueAtTime(0.2, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + seconds);
+}
+$("sound").addEventListener("click", () => {
+  soundOn = !soundOn;
+  store.set("sound", soundOn ? "on" : "off");
+  showSound();
+});
+
+// ----- 시작 전 안내 -----
+const WIND = `
+<svg viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M10 38h50q14 0 14-12T62 14t-12 9M10 54h66q14 0 14 12T78 78t-12-9M10 70h36q12 0 12 10t-10 10-10-7" fill="none" stroke="#aab3da" stroke-width="7" stroke-linecap="round"/>
+</svg>`;
+$("guideList").innerHTML = [
+  [CHARACTER, "몽실이", "잡으면 점수와 온기가 올라가요. 연속 " + COMBO_AT + "번째부터 2점!"],
+  [GOLDEN, "황금 몽실이", "잠깐 나타나요. 잡으면 " + GOLD.points + "점!"],
+  [PACK, "핫팩", FEVER.seconds + "초 동안 얼음 없이 몽실이가 쏟아져요."],
+  [ICE, "얼음", "누르면 " + ICE_PENALTY + "점과 온기를 뺏겨요. 피하세요!"],
+  [WIND, "찬바람", "화면이 흐려지고 온기가 새요. 연속 " + GUST.hits + "번 잡으면 창문이 닫혀요."],
+].map(([icon, name, text]) => "<li>" + icon + "<div><b>" + name + "</b>" + text + "</div></li>").join("");
+
+// ----- 학생 -----
+let warmth = WARMTH.start;
+function stageNow() { return STAGES.filter(s => warmth >= s.min).length - 1; }
+function showMood() {
+  $("mood").textContent =
+    feverUntil > Date.now() ? "핫팩 피버! 후끈후끈" :
+    gustUntil ? "창문 닫기 " + gustHits + "/" + GUST.hits :
+    STAGES[stageNow()].mood;
+}
+function warm(change) {
+  warmth = Math.min(100, Math.max(0, warmth + change));
+  const stage = stageNow();
+  $("scene").dataset.stage = stage;
+  showMood();
+  $("warmthText").textContent = warmth + "%";
+  $("warmthBar").style.width = warmth + "%";
+}
+
+// ----- 게임판 -----
+const board = $("board");
+for (let i = 0; i < 9; i++) {
+  const hole = document.createElement("button");
+  hole.className = "hole";
+  hole.setAttribute("aria-label", (i + 1) + "번 구멍");
+  hole.innerHTML = '<div class="clip">' + CHARACTER + ICE + PACK + GOLDEN + "</div>";
+  hole.addEventListener("pointerdown", () => tap(i));
+  board.append(hole);
+}
+const holes = [...board.children];
+let score = 0, combo = 0, best = Number(store.get("best")) || 0;
+let endAt = 0, level = 0, playing = false, waveTimer, clockTimer;
+let feverUntil = 0, packDone = false, gustUntil = 0, gustDone = false, gustHits = 0, nextCold = 0;
+const inFever = () => Date.now() < feverUntil;
+
+function hide(hole) {
+  clearTimeout(hole.hideTimer);
+  if (!hole.classList.contains("up")) return;
+  hole.classList.remove("up");
+  hole.goneAt = Date.now();
+}
+function show(kind, stay) {
+  // 비어 있고 방금 쓰지 않은 구멍 고르기
+  const free = holes.filter(h => !h.classList.contains("up") && Date.now() - (h.goneAt || 0) > 300);
+  if (!free.length) return;
+  const hole = free[Math.floor(Math.random() * free.length)];
+  hole.dataset.kind = kind;
+  hole.classList.add("up");
+  hole.hideTimer = setTimeout(() => {
+    if (kind === "cloud" && !inFever()) warm(WARMTH.missed);  // 몽실이를 놓침
+    hide(hole);
+  }, stay);
+}
+function wave() {
+  if (!playing) return;
+  const passed = GAME_SECONDS - (endAt - Date.now()) / 1000;
+  if (inFever()) {
+    show("cloud", FEVER.stay); show("cloud", FEVER.stay);
+    waveTimer = setTimeout(wave, FEVER.every);
+    return;
+  }
+  const { stay, every, extra } = LEVELS[level];
+  if (!packDone && passed >= FEVER.at) {
+    packDone = true;
+    show("pack", 1300);
+    $("message").textContent = "핫팩이다! 얼른 잡아요";
+  } else {
+    const first = Math.random() < ICE_CHANCE ? "ice" : "cloud";
+    show(first, stay);
+    if (Math.random() < GOLD.chance) show("gold", GOLD.stay);
+    else if (Math.random() < extra) show(first === "ice" || Math.random() < 0.4 ? "cloud" : "ice", stay);
+  }
+  waveTimer = setTimeout(wave, every);
+}
+function startFever() {
+  feverUntil = Date.now() + FEVER.seconds * 1000;
+  holes.forEach(hide);
+  beep(500, 1600, 0.5, "triangle");
+  $("message").textContent = "핫팩 피버! 모두 2점";
+  clearTimeout(waveTimer);
+  waveTimer = setTimeout(wave, 300);
+}
+function closeWindow(success) {
+  gustUntil = 0;
+  if (success) {
+    warm(GUST.bonus);
+    $("message").textContent = "창문을 닫았어요! 온기 +" + GUST.bonus;
+    beep(400, 1200, 0.3, "triangle");
+  }
+}
+// 피버와 찬바람의 시작, 끝, 화면 표시
+function events(passed) {
+  const now = Date.now();
+  if (!gustDone && passed >= GUST.at && !inFever()) {
+    gustDone = true; gustHits = 0; nextCold = now;
+    gustUntil = now + GUST.seconds * 1000;
+    $("message").textContent = "연속 " + GUST.hits + "번 잡아 창문을 닫아요!";
+    beep(900, 200, 0.6, "sine");
+  }
+  if (gustUntil && now >= gustUntil) closeWindow(false);
+  if (gustUntil && now >= nextCold) { nextCold += 300; warm(GUST.cold); }
+  document.body.classList.toggle("fever", inFever());
+  document.body.classList.toggle("gust", gustUntil > 0);
+  $("banner").hidden = !(gustUntil && gustUntil - now > GUST.seconds * 1000 - 1800);
+  // 몽실이를 잡을수록 찬바람이 걷힘
+  $("frost").style.opacity = gustUntil ? 1 - 0.25 * gustHits : 0;
+  showMood();
+}
+function effect(hole, text, name) {
+  clearTimeout(hole.effectTimer);
+  hole.dataset.pop = text;
+  hole.classList.remove("hit", "frozen");
+  hole.classList.add(name);
+  hole.effectTimer = setTimeout(() => {
+    delete hole.dataset.pop;
+    hole.classList.remove(name);
+  }, 260);
+}
+function tap(i) {
+  if (!playing || Date.now() >= endAt) return;
+  const hole = holes[i], kind = hole.dataset.kind;
+  if (!hole.classList.contains("up")) {
+    // 방금 사라진 구멍을 살짝 늦게 누른 것은 봐줌
+    if (Date.now() - (hole.goneAt || 0) < 250) return;
+    $("message").textContent = combo >= COMBO_AT ? "콤보가 끊기고 온기가 샜어요" : "앗, 온기가 새고 있어요";
+    combo = gustHits = 0;
+    warm(WARMTH.empty);
+    beep(200, 150, 0.1, "sine");
+    return;
+  }
+  hide(hole);
+  if (kind === "pack") {
+    effect(hole, "피버!", "hit");
+    warm(WARMTH.hit);
+    startFever();
+    return;
+  }
+  if (kind === "ice") {
+    combo = gustHits = 0;
+    warm(WARMTH.ice);
+    score = Math.max(0, score - ICE_PENALTY);
+    $("message").textContent = "꽁꽁! 얼음에 온기를 뺏겼어요";
+    effect(hole, "-" + ICE_PENALTY, "frozen");
+    board.classList.add("quake");
+    setTimeout(() => board.classList.remove("quake"), 360);
+    beep(1800, 300, 0.35, "square");
+  } else {
+    combo++;
+    warm(WARMTH.hit);
+    const points = kind === "gold" ? GOLD.points : combo >= COMBO_AT || inFever() ? 2 : 1;
+    score += points;
+    $("message").textContent = kind === "gold" ? "황금 몽실이! +" + GOLD.points : inFever() ? "핫팩 피버! 모두 2점" : combo >= COMBO_AT ? combo + "콤보! 2점씩 쌓여요" : "온기 충전!";
+    effect(hole, "+" + points, "hit");
+    beep(points > 1 ? 700 : 500, points > 2 ? 2000 : points > 1 ? 1300 : 900, 0.12, "triangle");
+    if (gustUntil && ++gustHits >= GUST.hits) closeWindow(true);
+  }
+  $("score").textContent = score;
+}
+function tick() {
+  const leftMs = Math.max(0, endAt - Date.now());
+  $("time").textContent = Math.ceil(leftMs / 1000);
+  if (leftMs === 0 || warmth === 0) return finish();
+  const passed = GAME_SECONDS - leftMs / 1000;
+  const now = Math.min(LEVELS.length - 1, Math.floor(passed / 10));
+  if (now > level) { level = now; if (!inFever()) $("message").textContent = "몽실이가 더 빨라져요!"; }
+  events(passed);
+}
+const wait = ms => new Promise(done => setTimeout(done, ms));
+let counting = false;
+async function start() {
+  if (playing || counting) return;
+  counting = true;
+  // 휴대폰은 버튼을 누른 뒤에만 소리를 낼 수 있음
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!audio && Audio) audio = new Audio();
+  if (audio && audio.state !== "running") audio.resume();
+  warmth = WARMTH.start;
+  score = combo = level = feverUntil = gustUntil = gustHits = 0;
+  packDone = gustDone = false;
+  holes.forEach(h => { h.goneAt = 0; });
+  warm(0);
+  $("score").textContent = 0;
+  $("message").textContent = "온기를 지켜주세요!";
+  $("time").textContent = GAME_SECONDS;
+  $("guide").hidden = $("result").hidden = true;
+  $("count").hidden = false;
+  for (const text of ["3", "2", "1", "시작!"]) {
+    $("count").textContent = text;
+    beep(text === "시작!" ? 900 : 500, text === "시작!" ? 1200 : 480, 0.2, "triangle");
+    await wait(text === "시작!" ? 500 : 800);
+  }
+  $("count").hidden = true;
+  counting = false; playing = true;
+  endAt = Date.now() + GAME_SECONDS * 1000;
+  clockTimer = setInterval(tick, 100);
+  tick(); wave();
+}
+function finish() {
+  playing = false;
+  clearInterval(clockTimer); clearTimeout(waveTimer);
+  holes.forEach(hide);
+  feverUntil = gustUntil = 0;
+  document.body.classList.remove("fever", "gust");
+  $("frost").style.opacity = 0;
+  $("banner").hidden = true;
+  showMood();
+  $("message").textContent = warmth === 0 ? "온기가 다 사라졌어요…" : "끝!";
+  beep(600, 300, 0.5, "triangle");
+  // 마지막 연타로 버튼이 눌리지 않게 잠깐 기다림
+  setTimeout(showResult, 800);
+}
+function showResult() {
+  const isRecord = score > best;
+  if (isRecord) { best = score; store.set("best", best); }
+  $("best").textContent = best;
+  $("ending").dataset.stage = stageNow();
+  $("ending").innerHTML = document.querySelector("#scene .student").outerHTML;
+  $("endingText").textContent = STAGES[stageNow()].ending;
+  $("finalScore").textContent = score + "점";
+  $("record").textContent = isRecord ? "최고 기록을 새로 세웠어요!" : "최고 기록 " + best + "점";
+  const coupon = COUPONS.find(c => score >= c.min);
+  const next = COUPONS.filter(c => score < c.min).pop();
+  $("coupon").innerHTML =
+    (coupon ? "<b>" + coupon.name + "</b>(수업용 가상 쿠폰)" : "아직 쿠폰이 없어요.") +
+    (next ? "<br>" + (next.min - score) + "점 더 얻으면 " + (coupon ? "다음 쿠폰!" : "첫 쿠폰!") : "");
+  $("result").hidden = false;
+}
+$("start").addEventListener("click", start);
+$("again").addEventListener("click", start);
+$("home").href = HOMEPAGE;
+$("best").textContent = best;
+showSound();
+warm(0);
+</script>
+</body>
+</html>
